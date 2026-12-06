@@ -52,8 +52,8 @@ python path/to/robot_mind.py --root <repo> find /api/items/query
 prints the hits as a JSON array (each with `kind`, `name`, `file`, `line`; a
 `callers` hit also carries `call_line`).
 
-Every lookup is appended to `lookups.jsonl` in the cache folder. `python robot_mind.py stats`
-prints the lookup count, how many found something and the terms that found nothing.
+Every command-line lookup (not the desktop app's) is appended to `lookups.jsonl` in the cache folder; terms are cut at 200 characters and `ROBOT_MIND_NO_LOG=1` turns the log off. `python robot_mind.py stats`
+prints the lookup count, how many found something, the rate and the terms that found nothing.
 
 ## Desktop app
 

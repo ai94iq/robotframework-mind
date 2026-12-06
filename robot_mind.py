@@ -5,6 +5,7 @@ variables (values), suite/test fixtures and the JSON files under docs/, then
 answers short questions with one line per hit and its file:line.
 
 Usage: python robot_mind.py [--root DIR] <ticket|kw|callers|tag|find> TERM [--limit N]
+       python robot_mind.py stats
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ JSON_DIR = "docs"
 JSON_MAX_BYTES = 5_000_000
 ROBOT_MAX_BYTES = 50_000_000
 VALUE_WIDTH = 160
+LOG_TERM_WIDTH = 200
 JSON_WIDTH = 300
 CACHE_VERSION = 1
 
@@ -423,21 +425,41 @@ def query(root: Path, command: str, term: str, cache_dir: Path | None = None) ->
 
 
 def log_lookup(cache_dir: Path, command: str, term: str, hits: int) -> None:
-    """Append one lookup to lookups.jsonl so answered and missed questions can be counted."""
+    """Append one lookup to lookups.jsonl; a failed write never fails the lookup, ROBOT_MIND_NO_LOG=1 skips it."""
+    if os.environ.get("ROBOT_MIND_NO_LOG"):
+        return
     row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-           "command": command, "term": term, "hits": hits}
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    with (cache_dir / "lookups.jsonl").open("a", encoding="utf-8") as log:
-        log.write(json.dumps(row, ensure_ascii=False) + "\n")
+           "command": command, "term": term[:LOG_TERM_WIDTH], "hits": hits}
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with (cache_dir / "lookups.jsonl").open("a", encoding="utf-8") as log:
+            log.write(json.dumps(row) + "\n")
+    except (OSError, ValueError):
+        return
+
+
+def read_lookups(path: Path) -> list[dict]:
+    """The well-formed rows of the lookup log; torn, blank and incomplete lines are skipped."""
+    rows = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and {"command", "term", "hits"} <= row.keys():
+            rows.append(row)
+    return rows
 
 
 def lookup_stats(cache_dir: Path) -> str:
-    """JSON with the lookup count, how many found something, and the terms that found nothing."""
+    """JSON with the lookup count, the answered share, and each term that found nothing once."""
     path = cache_dir / "lookups.jsonl"
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-    rows = [json.loads(line) for line in lines]
-    missed = [{"command": r["command"], "term": r["term"]} for r in rows if not r["hits"]]
-    return json.dumps({"lookups": len(rows), "answered": len(rows) - len(missed), "missed": missed},
+    rows = read_lookups(path) if path.exists() else []
+    misses = {(r["command"], r["term"]) for r in rows if not r["hits"]}
+    missed = [{"command": c, "term": t} for c, t in sorted(misses)]
+    answered = sum(1 for r in rows if r["hits"])
+    rate = round(answered / len(rows), 3) if rows else 0.0
+    return json.dumps({"lookups": len(rows), "answered": answered, "rate": rate, "missed": missed},
                       ensure_ascii=False)
 
 
