@@ -126,6 +126,14 @@ class McpServerTests(unittest.TestCase):
         for example in ('{"command": "ticket", "term": "PROJ-2120"}', '{"command": "callers", "term": "Login"}'):
             self.assertIn(example, text)
 
+    def test_lookup_loads_upfront_in_claude_code(self):
+        async def action(client):
+            return (await client.list_tools()).tools
+
+        tools = {t.name: t for t in self.session(action)}
+        self.assertIs((tools["lookup"].meta or {}).get("anthropic/alwaysLoad"), True)
+        self.assertNotIn("anthropic/alwaysLoad", tools["lookup_stats"].meta or {})
+
     def test_descriptions_fit_the_client_cap(self):
         async def action(client):
             return (await client.list_tools()).tools

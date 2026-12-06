@@ -35,7 +35,7 @@ def build_server(root: Path, cache_dir: Path | None = None) -> MCPServer:
     """A server bound to one repo; callers choose a command and a term, never a path."""
     server = MCPServer("robotframework-mind", instructions=INSTRUCTIONS)
 
-    @server.tool(annotations=READ_ONLY, structured_output=False)
+    @server.tool(annotations=READ_ONLY, meta={"anthropic/alwaysLoad": True}, structured_output=False)
     def lookup(command: Command, term: Term, limit: Limit = 20) -> str:
         """Exact lookup in the Robot Framework repo. ticket: tests, files and docs naming a Jira key. kw: a keyword's definition. callers: where a keyword is called. tag: tests with a tag. find: free-text name search. Output: kind, name, file:line. Examples: {"command": "ticket", "term": "PROJ-2120"}; {"command": "kw", "term": "Create Session"}; {"command": "callers", "term": "Login"}; {"command": "find", "term": "refund", "limit": 5}."""
         text = robot_mind.render(robot_mind.logged_query(root, command, term, cache_dir), limit)
