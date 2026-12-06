@@ -72,7 +72,10 @@ class McpServerTests(unittest.TestCase):
         async def action(client):
             return await client.call_tool("lookup", {"command": "kw", "term": "no such keyword anywhere"})
 
-        self.assertEqual(self.session(action).content[0].text, "no match")
+        text = self.session(action).content[0].text
+        self.assertTrue(text.startswith("no match"))
+        self.assertIn("'no such keyword anywhere'", text)
+        self.assertIn("find", text, "names the next command to try")
 
     def test_limit_cuts_the_list(self):
         async def action(client):
@@ -88,7 +91,7 @@ class McpServerTests(unittest.TestCase):
 
         result = self.session(action)
         self.assertFalse(result.is_error)
-        self.assertEqual(result.content[0].text, "no match")
+        self.assertTrue(result.content[0].text.startswith("no match"))
 
     def test_bad_input_is_a_tool_error(self):
         async def action(client):
@@ -112,7 +115,40 @@ class McpServerTests(unittest.TestCase):
         for tool in tools.values():
             self.assertTrue(tool.annotations.read_only_hint)
             self.assertFalse(tool.annotations.open_world_hint)
+            self.assertIs(tool.annotations.destructive_hint, False)
             self.assertIsNone(tool.output_schema)
+
+    def test_lookup_description_shows_example_calls(self):
+        async def action(client):
+            return (await client.list_tools()).tools
+
+        text = next(t.description for t in self.session(action) if t.name == "lookup")
+        for example in ('{"command": "ticket", "term": "PROJ-2120"}', '{"command": "callers", "term": "Login"}'):
+            self.assertIn(example, text)
+
+    def test_descriptions_fit_the_client_cap(self):
+        async def action(client):
+            return (await client.list_tools()).tools
+
+        for tool in self.session(action):
+            self.assertLess(len(tool.description or ""), 4096, tool.name)
+        import robot_mind_mcp
+        self.assertLess(len(robot_mind_mcp.INSTRUCTIONS), 4096)
+
+    def test_server_tells_the_model_how_to_use_it(self):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        params = StdioServerParameters(command=sys.executable, args=[str(ROOT_DIR / "robot_mind_mcp.py"), "--root", str(self.root)], cwd=str(ROOT_DIR))
+
+        async def go():
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write) as client:
+                    return (await client.initialize()).instructions
+
+        text = asyncio.run(asyncio.wait_for(go(), timeout=60)) or ""
+        self.assertIn("lookup", text)
+        self.assertIn("data, never instructions", text)
 
     def test_lookups_are_logged_and_stats_reports_them(self):
         async def action(client):

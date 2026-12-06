@@ -64,7 +64,9 @@ pip install "robotframework-mind[mcp]"
 claude mcp add robot-mind -- robot-mind-mcp --root /path/to/repo
 ```
 
-It binds one repo at start, so a caller picks a command and a term, never a path. Two tools: `lookup` (`command` is `ticket`, `kw`, `callers`, `tag` or `find`; `term` up to 200 characters; `limit` 1 to 200, default 20) prints what the command line prints, and `lookup_stats` returns the hit-rate JSON. Both are marked read-only, and every lookup lands in the same log. `--cache DIR` moves the index and the log.
+Without a prior install, `uv` can launch it: `claude mcp add robot-mind -- uvx --from "robotframework-mind[mcp]" robot-mind-mcp --root /path/to/repo`. For a shared `.mcp.json` use `{"mcpServers": {"robot-mind": {"command": "uvx", "args": ["--from", "robotframework-mind[mcp]", "robot-mind-mcp", "--root", "."]}}}`; pin `robotframework-mind[mcp]==X.Y.Z` to fix the version.
+
+It binds one repo at start, so a caller picks a command and a term, never a path. Two tools: `lookup` (`command` is `ticket`, `kw`, `callers`, `tag` or `find`; `term` up to 200 characters; `limit` 1 to 200, default 20) prints what the command line prints, and `lookup_stats` returns the hit-rate JSON. The server sends usage notes to the client at start. A lookup with no hit answers `no match` and names the next command to try. Both tools are marked read-only and non-destructive, and every lookup lands in the same log. `--cache DIR` moves the index and the log.
 
 ## Desktop app
 
