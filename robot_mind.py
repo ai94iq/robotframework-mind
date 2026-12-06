@@ -424,6 +424,23 @@ def query(root: Path, command: str, term: str, cache_dir: Path | None = None) ->
     return to_hits(lookup(load_index(root, cache_dir or default_cache()), command, term))
 
 
+def logged_query(root: Path, command: str, term: str, cache_dir: Path | None = None) -> list[Hit]:
+    """One lookup that is also written to the lookup log."""
+    hits = query(root, command, term, cache_dir=cache_dir)
+    log_lookup(cache_dir or default_cache(), command, term, len(hits))
+    return hits
+
+
+def render(hits: list[Hit], limit: int) -> str:
+    """The hits as text lines, cut at limit with a count of the rest; "no match" when empty."""
+    lines = [fmt_hit(h) for h in hits]
+    if not lines:
+        return "no match"
+    extra = len(lines) - limit
+    shown = lines[:limit] + ([f"({extra} more, raise --limit)"] if extra > 0 else [])
+    return "\n".join(shown)
+
+
 def log_lookup(cache_dir: Path, command: str, term: str, hits: int) -> None:
     """Append one lookup to lookups.jsonl; a failed write never fails the lookup, ROBOT_MIND_NO_LOG=1 skips it."""
     if os.environ.get("ROBOT_MIND_NO_LOG"):
@@ -473,16 +490,10 @@ def run(argv: list[str], root: Path | None = None, cache_dir: Path | None = None
     p.add_argument("--limit", type=int, default=20)
     p.add_argument("--json", action="store_true", help="print hits as a JSON array")
     a = p.parse_args(argv)
-    hits = query(a.root, a.command, a.term, cache_dir=cache_dir)
-    log_lookup(cache_dir or default_cache(), a.command, a.term, len(hits))
+    hits = logged_query(a.root, a.command, a.term, cache_dir)
     if a.json:
         return json.dumps([asdict(h) for h in hits[: a.limit]], ensure_ascii=False)
-    lines = [fmt_hit(h) for h in hits]
-    if not lines:
-        return "no match"
-    extra = len(lines) - a.limit
-    out = lines[: a.limit] + ([f"({extra} more, raise --limit)"] if extra > 0 else [])
-    return "\n".join(out)
+    return render(hits, a.limit)
 
 
 if __name__ == "__main__":

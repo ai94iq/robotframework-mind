@@ -52,8 +52,19 @@ python path/to/robot_mind.py --root <repo> find /api/items/query
 prints the hits as a JSON array (each with `kind`, `name`, `file`, `line`; a
 `callers` hit also carries `call_line`).
 
-Every command-line lookup (not the desktop app's) is appended to `lookups.jsonl` in the cache folder; terms are cut at 200 characters and `ROBOT_MIND_NO_LOG=1` turns the log off. `python robot_mind.py stats`
+Every command-line and MCP lookup (not the desktop app's) is appended to `lookups.jsonl` in the cache folder; terms are cut at 200 characters and `ROBOT_MIND_NO_LOG=1` turns the log off. `python robot_mind.py stats`
 prints the lookup count, how many found something, the rate and the terms that found nothing.
+
+## MCP server
+
+For an agent that speaks MCP, one read-only server answers the same lookups over stdio:
+
+```bash
+pip install "robotframework-mind[mcp]"
+claude mcp add robot-mind -- robot-mind-mcp --root /path/to/repo
+```
+
+It binds one repo at start, so a caller picks a command and a term, never a path. Two tools: `lookup` (`command` is `ticket`, `kw`, `callers`, `tag` or `find`; `term` up to 200 characters; `limit` 1 to 200, default 20) prints what the command line prints, and `lookup_stats` returns the hit-rate JSON. Both are marked read-only, and every lookup lands in the same log. `--cache DIR` moves the index and the log.
 
 ## Desktop app
 

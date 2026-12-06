@@ -26,6 +26,7 @@ classifiers = [
 
 [project.optional-dependencies]
 gui = ["PySide6-Essentials>=6.12.0"]
+mcp = ["mcp>=2.3,<3"]
 dev = ["pytest>=9"]
 
 [project.urls]
@@ -34,6 +35,9 @@ Source = "https://github.com/ai94iq/robotframework-mind"
 Issues = "https://github.com/ai94iq/robotframework-mind/issues"
 Releases = "https://github.com/ai94iq/robotframework-mind/releases"
 
+[project.scripts]
+robot-mind-mcp = "robot_mind_mcp:main"
+
 [project.gui-scripts]
 robot-mind-gui = "robot_mind_app.__main__:main"
 
@@ -41,7 +45,7 @@ robot-mind-gui = "robot_mind_app.__main__:main"
 version = { attr = "robot_mind_app.__version__" }
 
 [tool.setuptools]
-py-modules = ["robot_mind"]
+py-modules = ["robot_mind", "robot_mind_mcp"]
 packages = ["robot_mind_app"]
 
 [tool.pytest.ini_options]
