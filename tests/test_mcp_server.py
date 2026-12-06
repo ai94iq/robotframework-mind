@@ -161,6 +161,34 @@ class McpServerTests(unittest.TestCase):
         self.assertEqual(stats["answered"], 1)
         self.assertEqual(stats["missed"], [{"command": "kw", "term": "no such keyword anywhere"}])
 
+    def test_stdout_carries_only_json_rpc_lines(self):
+        init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}
+        calls = [init,
+                 {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                 {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                  "params": {"name": "lookup", "arguments": {"command": "ticket", "term": "PROJ-2120"}}}]
+        server = subprocess.Popen(
+            [sys.executable, str(ROOT_DIR / "robot_mind_mcp.py"), "--root", str(self.root), "--cache", str(self.cache)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=str(ROOT_DIR),
+        )
+        self.addCleanup(server.kill)
+        stdin, stdout = server.stdin, server.stdout
+        assert stdin is not None and stdout is not None
+        self.addCleanup(stdout.close)
+        stdin.write("".join(json.dumps(c) + chr(10) for c in calls))
+        stdin.flush()
+        ids = []
+        while 3 not in ids:
+            line = stdout.readline()
+            self.assertTrue(line, "the server closed stdout before answering call 3")
+            message = json.loads(line)
+            self.assertEqual(message["jsonrpc"], "2.0")
+            ids.append(message.get("id"))
+        stdin.close()
+        self.assertEqual(ids, [1, 2, 3])
+
     def test_missing_root_stops_the_server_with_a_message(self):
         done = subprocess.run(
             [sys.executable, str(ROOT_DIR / "robot_mind_mcp.py"), "--root", str(self.tmp / "absent")],
