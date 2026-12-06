@@ -16,6 +16,7 @@ import os
 import re
 import sys
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROBOT_EXTS = {".robot", ".resource"}
@@ -421,7 +422,28 @@ def query(root: Path, command: str, term: str, cache_dir: Path | None = None) ->
     return to_hits(lookup(load_index(root, cache_dir or default_cache()), command, term))
 
 
+def log_lookup(cache_dir: Path, command: str, term: str, hits: int) -> None:
+    """Append one lookup to lookups.jsonl so answered and missed questions can be counted."""
+    row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "command": command, "term": term, "hits": hits}
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    with (cache_dir / "lookups.jsonl").open("a", encoding="utf-8") as log:
+        log.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def lookup_stats(cache_dir: Path) -> str:
+    """JSON with the lookup count, how many found something, and the terms that found nothing."""
+    path = cache_dir / "lookups.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    rows = [json.loads(line) for line in lines]
+    missed = [{"command": r["command"], "term": r["term"]} for r in rows if not r["hits"]]
+    return json.dumps({"lookups": len(rows), "answered": len(rows) - len(missed), "missed": missed},
+                      ensure_ascii=False)
+
+
 def run(argv: list[str], root: Path | None = None, cache_dir: Path | None = None) -> str:
+    if argv == ["stats"]:
+        return lookup_stats(cache_dir or default_cache())
     p = argparse.ArgumentParser(prog="robot_mind", description=(__doc__ or "").split("\n")[0])
     p.add_argument("--root", type=Path, default=root or Path.cwd())
     p.add_argument("command", choices=["ticket", "kw", "callers", "tag", "find"])
@@ -430,6 +452,7 @@ def run(argv: list[str], root: Path | None = None, cache_dir: Path | None = None
     p.add_argument("--json", action="store_true", help="print hits as a JSON array")
     a = p.parse_args(argv)
     hits = query(a.root, a.command, a.term, cache_dir=cache_dir)
+    log_lookup(cache_dir or default_cache(), a.command, a.term, len(hits))
     if a.json:
         return json.dumps([asdict(h) for h in hits[: a.limit]], ensure_ascii=False)
     lines = [fmt_hit(h) for h in hits]
