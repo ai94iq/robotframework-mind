@@ -11,6 +11,7 @@ robotframework-mind: exact lookups over a Robot Framework test repo. One index, 
 - `robot_mind_app/`: desktop app (window, graph, editors, worker).
 - `tests/`: unittest and pytest tests; `tests/fixture/` is a small Robot repo the tests index.
 - `packaging/`: PyInstaller bundles and the Windows installer; `docs/`: the project site.
+- `.claude/settings.json`: allow, ask and deny rules for agents.
 - `server.json`: MCP Registry manifest; `pyproject.toml`: package and entry points.
 
 ## Build, test, lint
