@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest:*)",
+      "Bash(python -m unittest:*)",
+      "Bash(pyright:*)",
+      "Bash(python -m build)",
+      "Bash(python -m twine check:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(gh release create:*)",
+      "Bash(mcp-publisher publish:*)"
+    ]
+  }
+}
