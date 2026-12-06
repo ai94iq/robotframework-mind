@@ -2,6 +2,7 @@
 import math
 import random
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .graph import Graph, trim
@@ -103,7 +104,7 @@ def communities(g: Graph, repos: list[str]) -> tuple[dict[str, int], list[str]]:
     return {nid: number[name] for nid, name in where.items()}, names
 
 
-def plan(g: Graph, limit: int, repos: list[str] = ()) -> Drawing:
+def plan(g: Graph, limit: int, repos: Sequence[str] = ()) -> Drawing:
     """Everything the view needs, computed off the UI thread."""
     shown = trim(g, limit)
     group, names = communities(shown, list(repos))

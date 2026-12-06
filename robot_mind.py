@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import stat
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -297,15 +298,28 @@ def in_scope(entries: list[Entry], scope: list[str] | None) -> list[Entry]:
     return [e for e in entries if e.file.startswith(prefixes)]
 
 
-def source_files(root: Path) -> list[Path]:
-    def wanted(path: Path) -> bool:
-        if not path.is_file():
-            return False
+def source_stats(root: Path) -> list[tuple[Path, os.stat_result]]:
+    """Each indexable file with its stat, sorted by path; one stat call per file."""
+    found = []
+    for path in candidate_files(root):
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        if not stat.S_ISREG(st.st_mode):
+            continue
         if path.suffix in ROBOT_EXTS:
-            return path.stat().st_size <= ROBOT_MAX_BYTES
-        return (path.suffix == ".json" and JSON_DIR in path.relative_to(root).parts[:-1]
-                and path.stat().st_size <= JSON_MAX_BYTES)
-    return sorted(p for p in candidate_files(root) if wanted(p))
+            fits = st.st_size <= ROBOT_MAX_BYTES
+        else:
+            fits = (path.suffix == ".json" and JSON_DIR in path.relative_to(root).parts[:-1]
+                    and st.st_size <= JSON_MAX_BYTES)
+        if fits:
+            found.append((path, st))
+    return sorted(found, key=lambda item: item[0])
+
+
+def source_files(root: Path) -> list[Path]:
+    return [path for path, _ in source_stats(root)]
 
 
 def load_index(root: Path, cache_dir: Path) -> list[Entry]:
@@ -321,9 +335,8 @@ def load_index(root: Path, cache_dir: Path) -> list[Entry]:
         cached = {}
     old_files = cached.get("files", {})
     files, changed = {}, False
-    for path in source_files(root):
+    for path, st in source_stats(root):
         rel = path.relative_to(root).as_posix()
-        st = path.stat()
         stamp = [st.st_mtime_ns, st.st_size]
         hit = old_files.get(rel)
         if hit and hit["stamp"] == stamp:
