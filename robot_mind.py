@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -193,6 +194,8 @@ def parse_json(path: Path, rel: str) -> list[Entry]:
 def parse_file(path: Path, rel: str) -> list[Entry]:
     try:
         return parse_json(path, rel) if path.suffix == ".json" else parse_robot(path, rel)
+    except ImportError:
+        raise
     except Exception as exc:  # one broken file must not hide the rest of the index
         return [Entry("error", type(exc).__name__, rel, value=str(exc)[:VALUE_WIDTH])]
 
@@ -419,7 +422,7 @@ def query(root: Path, command: str, term: str, cache_dir: Path | None = None) ->
 
 
 def run(argv: list[str], root: Path | None = None, cache_dir: Path | None = None) -> str:
-    p = argparse.ArgumentParser(prog="robot_mind", description=__doc__.split("\n")[0])
+    p = argparse.ArgumentParser(prog="robot_mind", description=(__doc__ or "").split("\n")[0])
     p.add_argument("--root", type=Path, default=root or Path.cwd())
     p.add_argument("command", choices=["ticket", "kw", "callers", "tag", "find"])
     p.add_argument("term")
@@ -438,5 +441,6 @@ def run(argv: list[str], root: Path | None = None, cache_dir: Path | None = None
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     print(run(sys.argv[1:]))
