@@ -28,25 +28,32 @@ def neighbors(g: Graph) -> dict[str, set[str]]:
     return out
 
 
-def _forces(ids, pos, links, k):
+def _forces(xs, ys, links, k):
     """Push every pair apart, pull linked pairs together, and draw everything gently to the centre."""
-    disp = {nid: [0.0, 0.0] for nid in ids}
-    for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
-            d2 = max(dx * dx + dy * dy, 0.01)
-            push = k * k / d2
-            disp[a][0] += dx * push; disp[a][1] += dy * push
-            disp[b][0] -= dx * push; disp[b][1] -= dy * push
+    n = len(xs)
+    fx, fy = [0.0] * n, [0.0] * n
+    kk = k * k
+    for i in range(n):
+        xi, yi = xs[i], ys[i]
+        ax, ay = fx[i], fy[i]
+        for j in range(i + 1, n):
+            dx, dy = xi - xs[j], yi - ys[j]
+            d2 = dx * dx + dy * dy
+            push = kk / (d2 if d2 > 0.01 else 0.01)
+            ax += dx * push
+            ay += dy * push
+            fx[j] -= dx * push
+            fy[j] -= dy * push
+        fx[i], fy[i] = ax, ay
     for a, b in links:
-        dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+        dx, dy = xs[a] - xs[b], ys[a] - ys[b]
         pull = math.hypot(dx, dy) / k
-        disp[a][0] -= dx * pull; disp[a][1] -= dy * pull
-        disp[b][0] += dx * pull; disp[b][1] += dy * pull
-    for nid in ids:
-        disp[nid][0] -= pos[nid][0] * 0.05
-        disp[nid][1] -= pos[nid][1] * 0.05
-    return disp
+        fx[a] -= dx * pull; fy[a] -= dy * pull
+        fx[b] += dx * pull; fy[b] += dy * pull
+    for i in range(n):
+        fx[i] -= xs[i] * 0.05
+        fy[i] -= ys[i] * 0.05
+    return fx, fy
 
 
 def layout(g: Graph, seed: int = 7) -> dict[str, tuple[float, float]]:
@@ -56,16 +63,22 @@ def layout(g: Graph, seed: int = 7) -> dict[str, tuple[float, float]]:
         return {ids[0]: (0.0, 0.0)}
     rng = random.Random(seed)
     spread = SPACING * math.sqrt(len(ids))
-    pos = {nid: [rng.uniform(-spread, spread), rng.uniform(-spread, spread)] for nid in ids}
-    links = [(ed.src, ed.dst) for ed in g.edges if ed.src != ed.dst]
+    xs, ys = [], []
+    for _ in ids:
+        xs.append(rng.uniform(-spread, spread))
+        ys.append(rng.uniform(-spread, spread))
+    index = {nid: i for i, nid in enumerate(ids)}
+    links = [(index[ed.src], index[ed.dst]) for ed in g.edges if ed.src != ed.dst]
     for step in range(ITERATIONS):
         heat = spread * (1 - step / ITERATIONS) / 4 + 1
-        for nid, (dx, dy) in _forces(ids, pos, links, SPACING).items():
+        fx, fy = _forces(xs, ys, links, SPACING)
+        for i in range(len(ids)):
+            dx, dy = fx[i], fy[i]
             length = math.hypot(dx, dy) or 1.0
             move = min(length, heat) / length
-            pos[nid][0] += dx * move
-            pos[nid][1] += dy * move
-    return {nid: (round(x, 2), round(y, 2)) for nid, (x, y) in pos.items()}
+            xs[i] += dx * move
+            ys[i] += dy * move
+    return {nid: (round(xs[i], 2), round(ys[i], 2)) for i, nid in enumerate(ids)}
 
 
 ENDPOINTS = "endpoints"
