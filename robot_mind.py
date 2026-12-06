@@ -279,7 +279,7 @@ def find_repos(root: Path) -> list[str]:
     """Posix paths, relative to root, of the repos (folders with .git) inside it; a repo's own inner repos
     are not listed. Sorted."""
     repos: list[str] = []
-    for dirpath, dirnames, _files in os.walk(root):
+    for dirpath, dirnames, _ in os.walk(root):
         here = Path(dirpath)
         if here != root and (here / ".git").exists():
             repos.append(here.relative_to(root).as_posix())

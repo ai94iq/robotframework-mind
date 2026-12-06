@@ -7,7 +7,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QObject, QSettings, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal
 from PySide6.QtWidgets import QApplication
 
 FIXTURE = Path(__file__).parent / "fixture"
@@ -72,8 +72,14 @@ class LookupTest(unittest.TestCase):
         self.worker = FakeWorker()
         from robot_mind_app.window import MainWindow
         self.window = MainWindow(worker=self.worker, settings=self.settings, cache_dir=self.tmp / "cache")
-        self.addCleanup(self.window.close)
+        self.addCleanup(self.destroy_window)
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.window.set_repo(str(self.root))
+
+    def destroy_window(self):
+        self.window.close()
+        self.window.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_command_menu_has_the_five_commands(self):
         self.assertEqual([a.data() for a in self.window.command_menu.actions()],

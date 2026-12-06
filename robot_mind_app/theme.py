@@ -189,7 +189,9 @@ def apply_theme(app, mode="system"):
     app.setPalette(p)
     images = chevrons(t["ink2"]) | {"check_on_accent": stylesheet_icon("check", t["accent_ink"]),
                                     "check_accent": stylesheet_icon("check", t["accent"])}
-    app.setStyleSheet(QSS.format(**t, **images))
+    sheet = QSS.format(**t, **images)
+    if app.styleSheet() != sheet:
+        app.setStyleSheet(sheet)
     return t
 
 
