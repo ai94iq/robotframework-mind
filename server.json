@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ai94iq/robotframework-mind",
+  "description": "Exact ticket, keyword, caller and tag lookups in one Robot Framework repo, read-only.",
+  "repository": {"url": "https://github.com/ai94iq/robotframework-mind", "source": "github"},
+  "version": "0.1.10",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "robotframework-mind",
+      "version": "0.1.10",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {"type": "named", "name": "--from", "value": "robotframework-mind[mcp]==0.1.10"}
+      ],
+      "packageArguments": [
+        {"type": "named", "name": "--root", "description": "Robot Framework repo folder to index", "isRequired": true}
+      ],
+      "transport": {"type": "stdio"}
+    }
+  ]
+}

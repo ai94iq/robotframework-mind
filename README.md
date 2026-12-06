@@ -139,3 +139,5 @@ The parsing approach follows the Robot Framework extractor in
 (Apache-2.0): Robot's own `robot.api` parser with a `ModelVisitor`, and
 keyword names normalized the way Robot resolves them. No graphify code is
 copied. See `NOTICE`.
+
+<!-- mcp-name: io.github.ai94iq/robotframework-mind -->

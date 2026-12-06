@@ -37,6 +37,7 @@ Releases = "https://github.com/ai94iq/robotframework-mind/releases"
 
 [project.scripts]
 robot-mind-mcp = "robot_mind_mcp:main"
+robotframework-mind = "robot_mind_mcp:main"
 
 [project.gui-scripts]
 robot-mind-gui = "robot_mind_app.__main__:main"
